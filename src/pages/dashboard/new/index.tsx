@@ -1,11 +1,13 @@
-import { FiUpload } from "react-icons/fi";
+import { FiUpload, FiTrash } from "react-icons/fi";
 import { Container } from "../../../components/container";
 import { DashboardHeader } from "../../../components/panelheader";
 
 import { useForm } from "react-hook-form";
 import { Input } from "../../../components/input";
-import { z } from "zod";
+import { file, z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useState, type ChangeEvent, useContext } from "react";
+import { AuthContext } from "../../../contexts";
 
 const schema = z.object({
   name: z.string().nonempty("O campo nome é obrigatório"),
@@ -25,6 +27,13 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
+interface ImageItemProps {
+  uid: string;
+  name: string;
+  previewUrl: string;
+  url: string;
+}
+
 export function New() {
   const {
     register,
@@ -36,8 +45,75 @@ export function New() {
     mode: "onChange",
   });
 
+  const { user } = useContext(AuthContext);
+  const [carImages, setCarImages] = useState<ImageItemProps[]>([]);
+
   function onsubmit(data: FormData) {
     console.log(data);
+  }
+
+  async function handleFile(e: ChangeEvent<HTMLInputElement>) {
+    if (e.target.files && e.target.files[0]) {
+      const image = e.target.files[0];
+
+      if (image.type === "image/jpeg" || image.type === "image/png") {
+        await handleUpload(image);
+      } else {
+        alert("Envie uma imagem jpeg ou png!!!");
+        return;
+      }
+    }
+  }
+
+  // Enviar a imagem para o Claudnary
+  async function handleUpload(image: File) {
+    const cloudName = "akrtezsm";
+    const uploadPreset = "maewhmvd";
+
+    const formData = new FormData();
+    formData.append("file", image);
+    formData.append("upload_preset", uploadPreset);
+
+    let currentUid;
+
+    if (user?.uid) {
+      currentUid = user?.uid;
+    } else {
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+        {
+          method: "POST",
+          body: formData,
+        },
+      );
+
+      const data = await response.json();
+      console.log(data);
+      if (data.secure_url && data.asset_id) {
+        const imageItem = {
+          id: data.public_id,
+          name: data.asset_id,
+          uid: currentUid,
+          previewUrl: URL.createObjectURL(image),
+          url: data.secure_url,
+        };
+        setCarImages((images) => [...images, imageItem]);
+      } else {
+        throw new Error("Erro ao fazer upload para o Cloudinary");
+      }
+    } catch (error) {
+      console.error("Erro no upload: " + error);
+      alert("Não foi possível enviar a imagem.");
+      return null;
+    }
+  }
+
+  async function handleDelete(item: ImageItemProps) {
+    console.log(item.name);
   }
 
   return (
@@ -53,9 +129,26 @@ export function New() {
               className="opacity-0 cursor-pointer"
               type="file"
               accept="image/*"
+              onChange={handleFile}
             />
           </div>
         </button>
+
+        {carImages.map((item) => (
+          <div
+            key={item.name}
+            className="w-full h-32 flex items-center justify-center relative"
+          >
+            <button className="absolute" onClick={() => handleDelete(item)}>
+              <FiTrash size={28} color="#FFF" className="cursor-pointer" />
+            </button>
+            <img
+              src={item.previewUrl}
+              className="rounded-lg w-full h-32 object-cover"
+              alt="Foto do carro"
+            />
+          </div>
+        ))}
       </div>
       <div className="w-full bg-white p-3 rounded-lg flex flex-col sm:flex-row items-center gap-2 mt-2">
         <form className="w-full" onSubmit={handleSubmit(onsubmit)}>
