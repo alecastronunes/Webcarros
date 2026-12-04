@@ -28,6 +28,7 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 
 interface ImageItemProps {
+  id: string;
   uid: string;
   name: string;
   previewUrl: string;
@@ -112,8 +113,16 @@ export function New() {
     }
   }
 
-  async function handleDelete(item: ImageItemProps) {
-    console.log(item.name);
+  function handleDelete(item: ImageItemProps) {
+    // Libera a memória usada pelo preview local
+    URL.revokeObjectURL(item.previewUrl);
+
+    try {
+      const imageFilter = carImages.filter((imgPrev) => imgPrev.id !== item.id);
+      setCarImages(imageFilter);
+    } catch (error) {
+      console.error("Ocorreu um erro ao deletar uma imagem" + error);
+    }
   }
 
   return (
