@@ -50,6 +50,12 @@ export function New() {
   const [carImages, setCarImages] = useState<ImageItemProps[]>([]);
 
   function onsubmit(data: FormData) {
+    if (carImages.length === 0) {
+      alert(
+        "Não é possível criar um anúncio sem imagem. Por favor, cadastre uma imagem!!!",
+      );
+      return;
+    }
     console.log(data);
   }
 
