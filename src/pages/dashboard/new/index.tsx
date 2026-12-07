@@ -8,6 +8,8 @@ import { file, z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState, type ChangeEvent, useContext } from "react";
 import { AuthContext } from "../../../contexts";
+import { db } from "../../../services/firebaseConnection";
+import { addDoc, collection } from "firebase/firestore";
 
 const schema = z.object({
   name: z.string().nonempty("O campo nome é obrigatório"),
@@ -56,6 +58,37 @@ export function New() {
       );
       return;
     }
+
+    const carListImages = carImages.map((car) => {
+      return {
+        uid: car.uid,
+        name: car.name,
+        url: car.url,
+      };
+    });
+
+    // Cadastrando no banco
+    addDoc(collection(db, "cars"), {
+      name: data.name,
+      model: data.model,
+      year: data.year,
+      km: data.km,
+      price: data.price,
+      city: data.city,
+      whatsapp: data.whatsapp,
+      created: new Date(),
+      owner: user?.name,
+      uid: user?.uid,
+      images: carListImages,
+    })
+      .then(() => {
+        reset();
+        setCarImages([]);
+        console.log("Cadastrado com sucesso");
+      })
+      .catch((error) => {
+        console.error("Ocorreu um erro ao cadastrar no banco " + error);
+      });
     console.log(data);
   }
 
