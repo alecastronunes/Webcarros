@@ -4,7 +4,7 @@ import { DashboardHeader } from "../../../components/panelheader";
 
 import { useForm } from "react-hook-form";
 import { Input } from "../../../components/input";
-import { file, z } from "zod";
+import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState, type ChangeEvent, useContext } from "react";
 import { AuthContext } from "../../../contexts";
